@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { useAuthStore } from "./authStore";
 
 export const useScheduleStore = defineStore("scheduleStore", {
   state: () => {
@@ -25,6 +26,7 @@ export const useScheduleStore = defineStore("scheduleStore", {
       }
     },
     async createSchedule($api, schedule) {
+      if (!useAuthStore().canWrite) return;
       try {
         const response = await $api.post("/api/v2/schedules", schedule);
         this.schedules[response.data.id] = response.data;
@@ -35,6 +37,7 @@ export const useScheduleStore = defineStore("scheduleStore", {
       }
     },
     async deleteSchedule($api, scheduleID) {
+      if (!useAuthStore().canWrite) return;
       try {
         await $api.delete(`/api/v2/schedules/${scheduleID}`);
         delete this.schedules[scheduleID];
@@ -45,6 +48,7 @@ export const useScheduleStore = defineStore("scheduleStore", {
       }
     },
     async updateSchedule($api, newSchedule) {
+      if (!useAuthStore().canWrite) return;
       try {
         await $api.put(`/api/v2/schedules/${this.selectedScheduleID}`, newSchedule);
         this.getSchedules($api);

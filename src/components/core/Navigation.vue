@@ -1,7 +1,7 @@
 <script setup>
 import { inject } from "vue";
 import { storeToRefs } from "pinia";
-import { useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { useCoreStore } from "@/stores/coreStore";
 import { useCoreDisplayStore } from "@/stores/coreDisplayStore.js";
 import { useAuthStore } from "@/stores/authStore.js";
@@ -13,7 +13,7 @@ const coreStore = useCoreStore();
 const { modals } = storeToRefs(coreDisplayStore);
 const { enabledPlugins, availablePlugins, userSettings, hideDisabledPlugins } =
   storeToRefs(coreStore);
-const { group, version } = storeToRefs(authStore);
+const { group, version, canWrite } = storeToRefs(authStore);
 
 const router = useRouter();
 
@@ -33,8 +33,9 @@ function handleLogout() {
 }
 
 function promptToEnablePlugin(pluginName) {
-  this.modals.core.selectedPlugin = pluginName;
-  this.modals.core.showPluginPopup = true;
+  if (!canWrite.value) return;
+  modals.value.core.selectedPlugin = pluginName;
+  modals.value.core.showPluginPopup = true;
 }
 </script>
 
@@ -49,9 +50,9 @@ function promptToEnablePlugin(pluginName) {
         img(src="/src/assets/img/caldera-logo-mtn.png" alt="Caldera Logo" @click="router.push('/')")
     #user-info(v-if="!userSettings.collapseNavigation")
       div.team-container
-        span.icon(:class="{ 'is-red': group === 'RED', 'is-blue': group === 'BLUE'}")
+        span.icon(:class="{ 'is-red': group === 'RED', 'is-blue': group === 'BLUE', 'is-purple': group === 'PURPLE'}")
           font-awesome-icon(icon="fas fa-user")
-        span {{ version }}
+        span {{ version }} {{ canWrite ? '' : ' · read-only' }}
     aside.menu(v-if="!userSettings.collapseNavigation")
 
         p.menu-label
@@ -75,7 +76,8 @@ function promptToEnablePlugin(pluginName) {
             li(v-for="plugin in availablePlugins")
                 a.menu-item(v-if="plugin.name === 'fieldmanual'" target="_blank" :href="'/docs/index.html'") {{ plugin.name }}
                 router-link.menu-item(v-else-if="enabledPlugins.includes(plugin.name)" :to="`/plugins/${plugin.name}`") {{ plugin.name }}
-                p.menu-item(v-else-if="plugin.name !== 'magma' && !hideDisabledPlugins" @click="promptToEnablePlugin(plugin.name)") {{ plugin.name }}
+                p.menu-item(v-else-if="plugin.name !== 'magma' && !hideDisabledPlugins && canWrite" @click="promptToEnablePlugin(plugin.name)") {{ plugin.name }}
+                p.menu-item(v-else-if="plugin.name !== 'magma' && !hideDisabledPlugins") {{ plugin.name }}
         p.menu-label
             font-awesome-icon(icon="fas fa-cog").pr-2
             | Configuration
@@ -137,7 +139,8 @@ function promptToEnablePlugin(pluginName) {
                     div(v-for="plugin in availablePlugins")
                         a.dropdown-item(v-if="plugin.name === 'fieldmanual'" target="_blank" :href="'/docs/index.html'") {{ plugin.name }}
                         router-link.dropdown-item(v-else-if="enabledPlugins.includes(plugin.name)" :to="`/plugins/${plugin.name}`") {{ plugin.name }}
-                        p.dropdown-item(v-else-if="plugin.name !== 'magma'" @click="promptToEnablePlugin(plugin.name)") {{ plugin.name }}
+                        p.dropdown-item(v-else-if="plugin.name !== 'magma' && canWrite" @click="promptToEnablePlugin(plugin.name)") {{ plugin.name }}
+                        p.dropdown-item(v-else-if="plugin.name !== 'magma'") {{ plugin.name }}
         .dropdown.is-hoverable.mb-2
             .dropdown-trigger
                 button.button(aria-haspopup="true" aria-controls="dropdown-menu")
@@ -271,5 +274,9 @@ p.dropdown-item:hover {
 
 .is-blue {
   color: hsl(204, 86%, 53%);
+}
+
+.is-purple {
+  color: blueviolet;
 }
 </style>

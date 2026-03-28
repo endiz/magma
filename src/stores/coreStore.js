@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { useAuthStore } from "./authStore";
 
 const DEFAULT_USER_SETTINGS = {
   collapseNavigation: false,
@@ -39,6 +40,7 @@ export const useCoreStore = defineStore("coreStore", {
       }
     },
     async updateMainConfigSetting($api, key, value) {
+      if (!useAuthStore().canWrite) return;
       try {
         await $api.patch("/api/v2/config/main", {
           prop: key,

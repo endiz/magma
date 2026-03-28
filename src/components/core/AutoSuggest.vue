@@ -1,11 +1,12 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 
-const { modelValue, items, placeholder, isDanger } = defineProps({ 
+const { modelValue, items, placeholder, isDanger, disabled } = defineProps({ 
     modelValue: String,
     items: Array,
     placeholder: String,
-    isDanger: Boolean
+    isDanger: Boolean,
+    disabled: Boolean
 });
 const emit = defineEmits(['update:modelValue']);
 
@@ -39,7 +40,7 @@ function updateValue(event) {
 </script>
 
 <template lang="pug">
-input.input(type="text" :placeholder="placeholder" :value="modelValue" @input="updateValue" autocomplete="off" @focus="isFocused = true; getResults(modelValue || '')" @focusout="isFocused = false" :class="{ 'is-danger': isDanger }")
+input.input(type="text" :placeholder="placeholder" :value="modelValue" @input="updateValue" autocomplete="off" @focus="isFocused = true; getResults(modelValue || '')" @focusout="isFocused = false" :class="{ 'is-danger': isDanger }" :disabled="disabled")
 .results(v-if="isFocused || isMouseover" @mouseenter="isMouseover = true" @mouseleave="isMouseover = false")
     a.dropdown-item(v-for="result in results" @click="selectItem(result)") {{ result }}
 </template>

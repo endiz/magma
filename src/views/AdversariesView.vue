@@ -4,6 +4,7 @@ import { storeToRefs } from "pinia";
 
 import { useAdversaryStore } from "@/stores/adversaryStore";
 import { useAbilityStore } from "@/stores/abilityStore";
+import { useAuthStore } from "@/stores/authStore";
 import { useObjectiveStore } from "@/stores/objectiveStore";
 import DetailsTable from "@/components/adversaries/DetailsTable.vue";
 import { useCoreDisplayStore } from "@/stores/coreDisplayStore";
@@ -12,7 +13,9 @@ import ImportModal from "@/components/adversaries/ImportModal.vue";
 const $api = inject("$api");
 
 const adversaryStore = useAdversaryStore();
+const authStore = useAuthStore();
 const { adversaries, selectedAdversary } = storeToRefs(adversaryStore);
+const { canWrite } = storeToRefs(authStore);
 const coreDisplayStore = useCoreDisplayStore();
 const { modals } = storeToRefs(coreDisplayStore);
 const abilityStore = useAbilityStore();
@@ -61,11 +64,11 @@ hr
                 .dropdown-divider
                 a.dropdown-item(v-for="adversary in filteredAdversaries" @click="selectAdversary(adversary)" :class="{ 'is-active': adversary.adversary_id === selectedAdversary.adversary_id }") {{ adversary.name }}
                 p.has-text-centered(v-if="!filteredAdversaries.length") No results
-    button.button.is-primary.mr-2(type="button" @click="adversaryStore.createAdversary($api)")
+    button.button.is-primary.mr-2(v-if="canWrite" type="button" @click="adversaryStore.createAdversary($api)")
         span.icon 
             font-awesome-icon(icon="fas fa-plus") 
         span New Profile
-    button.button.mr-2(type="button" @click="modals.adversaries.showImport = true")
+    button.button.mr-2(v-if="canWrite" type="button" @click="modals.adversaries.showImport = true")
         span.icon
             font-awesome-icon(icon="fas fa-file-import") 
         span Import

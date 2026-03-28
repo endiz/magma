@@ -1,10 +1,13 @@
 <script setup>
 import { storeToRefs } from "pinia";
 import { ref, inject, onMounted, computed, watch } from "vue";
+import { useAuthStore } from "../stores/authStore";
 import { useCoreStore } from "../stores/coreStore";
 
 const coreStore = useCoreStore();
+const authStore = useAuthStore();
 const { mainConfig } = storeToRefs(coreStore);
+const { canWrite } = storeToRefs(authStore);
 
 const $api = inject("$api");
 
@@ -39,13 +42,13 @@ hr
                 td
                     .field.has-addons
                         .control
-                            input.input(v-model="settings[setting]")
+                            input.input(v-model="settings[setting]" :disabled="!canWrite")
                         .control
                             button.button(@click="settings[setting] = mainConfig[setting]" v-tooltip="'Reset'" :disabled="isSettingChanged(setting)")
                                 span.icon 
                                     font-awesome-icon(icon="fas fa-undo")
                         .control
-                            button.button.is-primary(@click="coreStore.updateMainConfigSetting($api, setting, settings[setting])" :disabled="isSettingChanged(setting)") Update
+                            button.button.is-primary(v-if="canWrite" @click="coreStore.updateMainConfigSetting($api, setting, settings[setting])" :disabled="isSettingChanged(setting)") Update
 </template>
 
 <style scoped>

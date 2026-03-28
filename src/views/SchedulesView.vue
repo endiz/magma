@@ -5,6 +5,7 @@ import { storeToRefs } from "pinia";
 import CreateScheduleModal from "@/components/schedules/CreateScheduleModal.vue";
 import DeleteScheduleModal from "@/components/schedules/DeleteScheduleModal.vue";
 import { useScheduleStore } from "@/stores/schedulesStore";
+import { useAuthStore } from "@/stores/authStore";
 import { useAgentStore } from "@/stores/agentStore";
 import { useCoreDisplayStore } from "@/stores/coreDisplayStore";
 import { useCoreStore } from "@/stores/coreStore";
@@ -14,9 +15,11 @@ const $api = inject("$api");
 
 const coreDisplayStore = useCoreDisplayStore();
 const scheduleStore = useScheduleStore();
+const authStore = useAuthStore();
 const agentStore = useAgentStore();
 const coreStore = useCoreStore();
 const { schedules } = storeToRefs(scheduleStore);
+const { canWrite } = storeToRefs(authStore);
 const { modals } = storeToRefs(coreDisplayStore);
 
 const scheduleCount = computed(() => Object.keys(schedules.value).length);
@@ -43,7 +46,7 @@ hr
 //- Button row
 .columns.mb-4
   .column.is-one-quarter.is-flex.buttons.mb-0
-    button.button.is-primary.level-item(@click="modals.schedules.showCreate = true")
+    button.button.is-primary.level-item(v-if="canWrite" @click="modals.schedules.showCreate = true")
       span.icon
         font-awesome-icon(icon="fas fa-plus")
       span Create a schedule

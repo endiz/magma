@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { useAbilityStore as abilityStore } from "./abilityStore";
+import { useAuthStore } from "./authStore";
 
 export const useAdversaryStore = defineStore("adversaryStore", {
   state: () => {
@@ -29,6 +30,7 @@ export const useAdversaryStore = defineStore("adversaryStore", {
       }
     },
     async createObjective($api) {
+      if (!useAuthStore().canWrite) return;
       try {
         const response = await $api.post("/api/v2/objectives", {
           name: "New objective",
@@ -41,6 +43,7 @@ export const useAdversaryStore = defineStore("adversaryStore", {
       }
     },
     async saveObjective($api) {
+      if (!useAuthStore().canWrite) return;
       try {
         await $api.put(
           `/api/v2/objectives/${this.selectedObjective.id}`,
@@ -51,6 +54,7 @@ export const useAdversaryStore = defineStore("adversaryStore", {
       }
     },
     async createAdversary($api, adversary = null) {
+      if (!useAuthStore().canWrite) return;
       try {
         const response = await $api.post(
           "/api/v2/adversaries",
@@ -69,6 +73,7 @@ export const useAdversaryStore = defineStore("adversaryStore", {
       }
     },
     async saveSelectedAdversary($api) {
+      if (!useAuthStore().canWrite) return;
       const reqBody = {
         name: this.selectedAdversary.name,
         description: this.selectedAdversary.description,
@@ -97,6 +102,7 @@ export const useAdversaryStore = defineStore("adversaryStore", {
       }
     },
     async deleteAdversary($api) {
+      if (!useAuthStore().canWrite) return;
       try {
         const response = await $api.delete(
           `/api/v2/adversaries/${this.selectedAdversary.adversary_id}`

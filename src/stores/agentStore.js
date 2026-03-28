@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { useAuthStore } from "./authStore";
 
 export const useAgentStore = defineStore("agentStore", {
     state: () => {
@@ -29,6 +30,7 @@ export const useAgentStore = defineStore("agentStore", {
             }
         },
         async saveConfig($api) {
+            if (!useAuthStore().canWrite) return;
             let reqBody = this.agentConfig;
             delete reqBody.deployments;
             try {
@@ -39,6 +41,7 @@ export const useAgentStore = defineStore("agentStore", {
             }
         },
         async saveSelectedAgent($api) {
+            if (!useAuthStore().canWrite) return;
             try {
                 let subset = (({group, trusted, sleep_min, sleep_max, watchdog, pending_contact}) => ({group, trusted, sleep_min, sleep_max, watchdog, pending_contact}))(this.selectedAgent);
                 const response = await $api.patch(`/api/v2/agents/${this.selectedAgent.paw}`, subset);
@@ -48,6 +51,7 @@ export const useAgentStore = defineStore("agentStore", {
             }
         },
         async deleteAgent($api, agentPaw, index) {
+            if (!useAuthStore().canWrite) return;
             try {
                 const response = await $api.delete(`/api/v2/agents/${agentPaw}`);
                 this.agents.splice(index, 1);
@@ -57,6 +61,7 @@ export const useAgentStore = defineStore("agentStore", {
             }
         },
         async killAgent($api, agentPaw) {
+            if (!useAuthStore().canWrite) return;
             const reqBody = {
                 watchdog: 1,
                 sleep_min: 3,

@@ -1,15 +1,18 @@
 <script setup>
 import { inject, reactive } from "vue";
+import { useAuthStore } from "../../stores/authStore";
 import { useAgentStore } from "../../stores/agentStore";
 import { useCoreDisplayStore } from "../../stores/coreDisplayStore";
 import { storeToRefs } from "pinia";
 
 const $api = inject("$api");
 
+const authStore = useAuthStore();
 const agentStore = useAgentStore();
 const { selectedAgent } = storeToRefs(agentStore);
 const coreDisplayStore = useCoreDisplayStore();
 const { modals } = storeToRefs(coreDisplayStore);
+const { canWrite } = storeToRefs(authStore);
 
 let validation = reactive({
     group: "",
@@ -32,6 +35,7 @@ function getAgentStatus(agent) {
 }
 
 function saveAgent() {
+    if (!canWrite.value) return;
     // Validate group
     if (!selectedAgent.value.group) {
         validation.group = "Group cannot be empty";
@@ -80,28 +84,28 @@ function saveAgent() {
                         th.has-text-right Contact
                         td
                             .select.control
-                                select(v-model="selectedAgent.pending_contact")
+                                select(v-model="selectedAgent.pending_contact" :disabled="!canWrite")
                                     option(v-for="contact in selectedAgent.available_contacts" :key="contact" :value="contact") {{ contact }}
                     tr
                         th.has-text-right Group 
                         td
-                            input.input(type="text" v-model="selectedAgent.group" :class="{ 'is-danger': validation.group }")
+                            input.input(type="text" v-model="selectedAgent.group" :class="{ 'is-danger': validation.group }" :disabled="!canWrite")
                             p.help.has-text-danger(v-if="validation.group") {{ validation.group }}
                     tr 
                         th.has-text-right Sleep Timer
                         td
                             .is-flex.is-align-items-center 
                                 label.mr-3 min
-                                input.input.mr-4(v-model="selectedAgent.sleep_min" type="number" placeholder="30" min="0" :max="selectedAgent.sleep_max" :class="{ 'is-danger': validation.beaconTimer }")
+                                input.input.mr-4(v-model="selectedAgent.sleep_min" type="number" placeholder="30" min="0" :max="selectedAgent.sleep_max" :class="{ 'is-danger': validation.beaconTimer }" :disabled="!canWrite")
                                 label.mr-3 max
-                                input.input(v-model="selectedAgent.sleep_max" type="number" placeholder="60" :min="selectedAgent.sleep_min" :class="{ 'is-danger': validation.beaconTimer }")
+                                input.input(v-model="selectedAgent.sleep_max" type="number" placeholder="60" :min="selectedAgent.sleep_min" :class="{ 'is-danger': validation.beaconTimer }" :disabled="!canWrite")
                             p.help.has-text-danger(v-if="validation.beaconTimer") {{ validation.beaconTimer }}
                     tr
                         th.has-text-right Watchdog Timer
                         td
-                            input.input(type="number" v-model="selectedAgent.watchdog" min="0" :class="{ 'is-danger': validation.watchdogTimer }")
+                            input.input(type="number" v-model="selectedAgent.watchdog" min="0" :class="{ 'is-danger': validation.watchdogTimer }" :disabled="!canWrite")
                             p.help.has-text-danger(v-if="validation.watchdogTimer") {{ validation.watchdogTimer }}
-            button.button.is-primary.is-fullwidth.mt-4(@click="saveAgent()") Save Settings
+            button.button.is-primary.is-fullwidth.mt-4(v-if="canWrite" @click="saveAgent()") Save Settings
             hr
             p.has-text-weight-bold.has-text-centered.mb-3 Agent Details
             table
@@ -167,7 +171,7 @@ function saveAgent() {
                         td {{ (selectedAgent.proxy_chain && selectedAgent.proxy_chain.length) ? selectedAgent.proxy_chain.join(', ') : 'Not using P2P agents to reach C2.' }}
         footer.modal-card-foot.is-flex.is-justify-content-flex-end 
             button.button(@click="modals.agents.showDetails = false") Close
-            button.button.is-danger.is-outlined(@click="agentStore.killAgent($api, selectedAgent.paw); modals.agents.showDetails = false;")
+            button.button.is-danger.is-outlined(v-if="canWrite" @click="agentStore.killAgent($api, selectedAgent.paw); modals.agents.showDetails = false;")
                 span.icon 
                     font-awesome-icon(icon="fas fa-skull-crossbones") 
                 span Kill Agent

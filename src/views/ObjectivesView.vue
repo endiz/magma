@@ -2,13 +2,16 @@
 import { ref, inject, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 
+import { useAuthStore } from "@/stores/authStore";
 import { useAdversaryStore } from "@/stores/adversaryStore.js";
 import GoalsTable from "@/components/objectives/GoalsTable.vue";
 
 const $api = inject("$api");
 
 const adversaryStore = useAdversaryStore();
+const authStore = useAuthStore();
 const { objectives, selectedObjective } = storeToRefs(adversaryStore);
+const { canWrite } = storeToRefs(authStore);
 
 let isEditingNameDesc = ref(false);
 let newObjectiveName = ref("");
@@ -19,12 +22,14 @@ onMounted(async () => {
 });
 
 function editNameDesc() {
+    if (!canWrite.value) return;
     newObjectiveName.value = selectedObjective.value.name;
     newObjectiveDescription.value = selectedObjective.value.description;
     isEditingNameDesc.value = true;
 }
 
 async function saveObjective() {
+    if (!canWrite.value) return;
     selectedObjective.value.name = newObjectiveName.value;
     selectedObjective.value.description = newObjectiveDescription.value;
     await adversaryStore.saveObjective($api);
@@ -43,7 +48,7 @@ async function saveObjective() {
                     select.has-text-centered(v-model="selectedObjective" )
                         option(disabled selected value="") Select an objective 
                         option(v-for="objective in objectives" :value="objective") {{ objective.name }}
-            button.button.is-primary.mr-2(type="button" @click="adversaryStore.createObjective($api)") 
+            button.button.is-primary.mr-2(v-if="canWrite" type="button" @click="adversaryStore.createObjective($api)") 
                 span.icon
                     font-awesome-icon(icon="fas fa-plus") 
                 span New Objective
@@ -54,7 +59,7 @@ hr.mt-2
     div(v-if="!isEditingNameDesc")
         .is-flex
             h3 {{ selectedObjective.name }}
-            button.button.ml-3(@click="editNameDesc()")
+            button.button.ml-3(v-if="canWrite" @click="editNameDesc()")
                 span.icon
                     font-awesome-icon(icon="fas fa-pencil-alt")
         p {{ selectedObjective.description }}
@@ -70,5 +75,5 @@ hr.mt-2
             button.button.mr-2(@click="isEditingNameDesc = false") Cancel
 
     .mt-5
-        GoalsTable
+        GoalsTable(:read-only="!canWrite")
 </template>

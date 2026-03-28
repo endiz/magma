@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { b64DecodeUnicode } from "../utils/utils";
+import { useAuthStore } from "./authStore";
 
 export const useOperationStore = defineStore("operationStore", {
   state: () => {
@@ -37,6 +38,7 @@ export const useOperationStore = defineStore("operationStore", {
         }
       },
     async createOperation($api, operation) {
+      if (!useAuthStore().canWrite) return;
       try {
         const response = await $api.post("/api/v2/operations", operation);
         this.operations[response.data.id] = response.data;
@@ -46,6 +48,7 @@ export const useOperationStore = defineStore("operationStore", {
       }
     },
     async deleteOperation($api, operationID) {
+      if (!useAuthStore().canWrite) return;
       try {
         await $api.delete(`/api/v2/operations/${operationID}`);
         delete this.operations[operationID];
@@ -69,6 +72,7 @@ export const useOperationStore = defineStore("operationStore", {
       }
     },
     async updateOperation($api, field, updateValue) {
+      if (!useAuthStore().canWrite) return;
       const newOperation = { ...this.operations[this.selectedOperationID] };
       newOperation[field] = updateValue;
       try {
@@ -82,6 +86,7 @@ export const useOperationStore = defineStore("operationStore", {
       }
     },
     async rerunOperation($api) {
+      if (!useAuthStore().canWrite) return;
       let { id, start, state, chain, host_group, ...newOp } =
         this.operations[this.selectedOperationID];
       let dateMatches = newOp.name.match(
@@ -116,6 +121,7 @@ export const useOperationStore = defineStore("operationStore", {
       );
     },
     async updateLink($api, status, command = null, currentLink) {
+      if (!useAuthStore().canWrite) return;
       const updatedLink = {
         ...currentLink,
         command: currentLink.command,
@@ -134,6 +140,7 @@ export const useOperationStore = defineStore("operationStore", {
       }
     },
     async addManualCommand($api, manualCommand) {
+      if (!useAuthStore().canWrite) return;
       try {
         const response = await $api.post(
           `/api/v2/operations/${this.selectedOperationID}/potential-links`,
@@ -146,6 +153,7 @@ export const useOperationStore = defineStore("operationStore", {
       }
     },
     async addPotentialLinks($api, potentialLink) {
+      if (!useAuthStore().canWrite) return;
       try {
         for (let link of potentialLink) {
           await $api.post(
@@ -159,6 +167,7 @@ export const useOperationStore = defineStore("operationStore", {
       }
     },
     async rerunLink($api, link) {
+      if (!useAuthStore().canWrite) return;
       try {
         await $api.post(
           `/api/v2/operations/${this.selectedOperationID}/potential-links`,

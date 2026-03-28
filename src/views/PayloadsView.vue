@@ -4,13 +4,16 @@ import { storeToRefs } from "pinia";
 
 import { useCoreDisplayStore } from "@/stores/coreDisplayStore";
 import UploadModal from "@/components/payloads/UploadModal.vue";
+import { useAuthStore } from "@/stores/authStore";
 import { useAbilityStore } from "@/stores/abilityStore";
 
 const $api = inject("$api");
 
 const abilityStore = useAbilityStore();
+const authStore = useAuthStore();
 const coreDisplayStore = useCoreDisplayStore();
 const { payloads } = storeToRefs(abilityStore);
+const { canWrite } = storeToRefs(authStore);
 const { modals } = storeToRefs(coreDisplayStore);
 
 const structuredPayloads = computed(() => {
@@ -58,7 +61,7 @@ hr
     h2 Local Payloads
     .columns.mb-4
         .column.is-one-quarter.is-flex.buttons.mb-0
-            button.button(@click="modals.payloads.showUpload = true")
+            button.button(v-if="canWrite" @click="modals.payloads.showUpload = true")
                 span.icon
                     font-awesome-icon(icon="fas fa-file-import")
                 span Upload a payload
@@ -79,7 +82,7 @@ hr
                 td {{ payload.fileName }}
                 td.is-four-fifths {{ payload.fullPath }}
                 td.has-text-centered
-                    button.delete.is-white(@click.stop="abilityStore.deletePayload($api, payload.fileName, true)")
+                    button.delete.is-white(v-if="canWrite" @click.stop="abilityStore.deletePayload($api, payload.fileName, true)")
 
 .content
     h2 Plugin Payloads

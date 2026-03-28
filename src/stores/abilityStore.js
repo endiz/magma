@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { useAuthStore } from "./authStore";
 
 export const useAbilityStore = defineStore("abilityStore", {
     state: () => {
@@ -47,6 +48,7 @@ export const useAbilityStore = defineStore("abilityStore", {
             }
         },
         async saveAbility($api, ability, create) {
+            if (!useAuthStore().canWrite) return;
             try {
                 if (create) {
                     const response = await $api.post(`/api/v2/abilities`, ability);
@@ -61,6 +63,7 @@ export const useAbilityStore = defineStore("abilityStore", {
             }
         },
         async deleteAbility($api, abilityId) {
+            if (!useAuthStore().canWrite) return;
             try {
                 await $api.delete(`/api/v2/abilities/${abilityId}`);
                 this.abilities.splice(this.abilities.findIndex((ability) => ability.ability_id === abilityId), 1);
@@ -77,6 +80,7 @@ export const useAbilityStore = defineStore("abilityStore", {
             }
         },
         async savePayload($api, file, sort=false, addPath=false) {
+            if (!useAuthStore().canWrite) return;
             try {
                 let formData = new FormData();
                 formData.append("file", file);
@@ -101,6 +105,7 @@ export const useAbilityStore = defineStore("abilityStore", {
             }
         },
         async deletePayload($api, payloadName, addPath=false) {
+            if (!useAuthStore().canWrite) return;
             try {
                 await $api.delete(`/api/v2/payloads/${payloadName}`);
                 this.payloads.splice(this.payloads.findIndex((payload) =>

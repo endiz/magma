@@ -3,6 +3,7 @@ import { inject, onMounted, onBeforeUnmount, ref } from "vue";
 import { storeToRefs } from "pinia";
 
 import { useAgentStore } from '@/stores/agentStore';
+import { useAuthStore } from "@/stores/authStore";
 import { useCoreDisplayStore } from "@/stores/coreDisplayStore";
 import DeployModal from '@/components/agents/DeployModal.vue';
 import ConfigModal from '@/components/agents/ConfigModal.vue';
@@ -12,9 +13,11 @@ import { getAgentStatus } from "@/utils/agentUtil.js";
 const $api = inject("$api");
 
 const agentStore = useAgentStore();
+const authStore = useAuthStore();
 const { agents, selectedAgent } = storeToRefs(agentStore);
 const coreDisplayStore = useCoreDisplayStore();
 const { modals } = storeToRefs(coreDisplayStore);
+const { canWrite } = storeToRefs(authStore);
 
 let agentRefreshInterval = ref(null);
 
@@ -57,11 +60,11 @@ hr
 //- Button row
 .columns.mb-4
     .column.is-4.is-flex.buttons.mb-0
-        button.button.is-primary.level-item(@click="modals.agents.showDeploy = true")
+        button.button.is-primary.level-item(v-if="canWrite" @click="modals.agents.showDeploy = true")
             span.icon
                 font-awesome-icon(icon="fas fa-plus") 
             span Deploy an agent
-        button.button.is-primary.level-item(@click="modals.agents.showConfig = true")
+        button.button.is-primary.level-item(v-if="canWrite" @click="modals.agents.showConfig = true")
             span.icon
                 font-awesome-icon(icon="fas fa-cog")
             span Configuration
@@ -75,7 +78,7 @@ hr
                 span.has-text-weight-bold.mr-3 {{ agents.filter((a) => getAgentStatus(a) === 'dead').length }} dead
                 span.has-text-weight-bold {{ agents.filter((a) => !a.trusted).length }} untrusted
     .column.is-4.is-flex.is-justify-content-end
-        .dropdown.is-right.is-hoverable
+        .dropdown.is-right.is-hoverable(v-if="canWrite")
             .dropdown-trigger 
                 button.button.is-primary(aria-haspopup="true" aria-controls="bulk-actions")
                     span Bulk Actions 
@@ -116,7 +119,7 @@ table.table.is-striped.is-hoverable.is-fullwidth(v-if="agents.length")
                 span(:class="{ 'has-text-warning': !agent.trusted, 'has-text-success': agent.trusted }") {{ agent.trusted ? 'trusted' : 'untrusted' }}
             td {{ new Date(agent.last_seen).toLocaleString() }}
             td.has-text-centered 
-                button.delete.is-white(@click.stop="agentStore.deleteAgent($api, agent.paw, index)")
+                button.delete.is-white(v-if="canWrite" @click.stop="agentStore.deleteAgent($api, agent.paw, index)")
 .has-text-centered.content(v-if="!agents.length")
     p No deployed agents
 

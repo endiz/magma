@@ -9,10 +9,11 @@ import "prismjs/themes/prism-tomorrow.css";
 // Add any languages to support here
 import "prismjs/components/prism-bash";
 
-const { modelValue, lineNumbers, language } = defineProps({ 
+const { modelValue, lineNumbers, language, readOnly } = defineProps({ 
     modelValue: String,
     lineNumbers: Boolean,
     language: String,
+    readOnly: Boolean,
 });
 
 const intervalValue = ref(modelValue);
@@ -50,7 +51,7 @@ function updateValue(event) {
 </script>
 
 <template lang="pug">
-prism-editor.my-editor(v-model="intervalValue" @input="updateValue" @focus="focused = true" @blur="focused = false" :highlight="highlighter" :line-numbers="lineNumbers" :class="{ focused }")
+prism-editor.my-editor(v-model="intervalValue" @input="updateValue" @focus="focused = true" @blur="focused = false" :highlight="highlighter" :line-numbers="lineNumbers" :readonly="readOnly" :class="{ focused, 'is-read-only': readOnly }")
 </template>
 
 <style scoped>
@@ -71,6 +72,9 @@ prism-editor.my-editor(v-model="intervalValue" @input="updateValue" @focus="focu
 }
 .my-editor.focused {
     border-color: white;
+}
+.my-editor.is-read-only {
+    opacity: 0.85;
 }
 </style>
 

@@ -3,6 +3,7 @@ import { ref, inject, onMounted, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { toast } from "bulma-toast";
 
+import { useAuthStore } from "@/stores/authStore";
 import { useCoreDisplayStore } from "@/stores/coreDisplayStore";
 import { useScheduleStore } from "@/stores/schedulesStore";
 import { useAdversaryStore } from "@/stores/adversaryStore";
@@ -16,12 +17,14 @@ const $api = inject("$api");
 
 const coreDisplayStore = useCoreDisplayStore();
 const { modals } = storeToRefs(coreDisplayStore);
+const authStore = useAuthStore();
 const adversaryStore = useAdversaryStore();
 const scheduleStore = useScheduleStore();
 const coreStore = useCoreStore();
 const agentStore = useAgentStore();
 const sourceStore = useSourceStore();
 const { sources } = storeToRefs(sourceStore);
+const { canWrite } = storeToRefs(authStore);
 
 let schedule = ref("");
 let taskName = ref("");
@@ -132,6 +135,9 @@ async function getPlanners() {
 }
 
 function createNewSchedule() {
+  if (!canWrite.value) {
+    return null;
+  }
   if (!schedule.value) {
     validation.value.schedule = "Schedule cannot be empty";
     return null;
@@ -244,106 +250,107 @@ async function callApi() {
   .modal-background(@click="closeModal()")
   .modal-card
     header.modal-card-head
-      p.modal-card-title {{ scheduleStore.currentSchedule ? "Update" : "Create New" }} Schedule
+      p.modal-card-title {{ canWrite ? (scheduleStore.currentSchedule ? "Update" : "Create New") : "View" }} Schedule
     .modal-card-body
-      .field.is-horizontal
-        .field-label.is-normal
-          label.label Schedule
-        .field-body
-          input.input(placeholder="* * * * *    <minute> <hour> <day-of-month> <month> <day-of-week>" v-model="schedule")
-          label.label.ml-3.mt-1.has-text-danger {{ `${validation.schedule}` }}
-      .field.is-horizontal
-        .field-label.is-normal
-          label.label Task Name
-        .field-body
-          input.input(placeholder="Operation Name" v-model="taskName" :disabled="scheduleStore.currentSchedule")
-          label.label.ml-3.mt-1.has-text-danger {{ `${validation.name}` }}
-      .field.is-horizontal
-        .field-label.is-normal
-          label.label Adversary
-        .field-body
-          .control
-            .select
-              select(v-model="selectedAdversary" :disabled="scheduleStore.currentSchedule")
-                option(selected value="") No Adversary (manual)
-                option(v-for="adversary in adversaryStore.adversaries" :key="adversary.id" :value="adversary") {{ `${adversary.name}` }}
-      .field.is-horizontal
-        .field-label.is-normal
-          label.label Fact Source
-        .field-body
-          .control
-            .select
-              select(v-model="selectedSource" :disabled="scheduleStore.currentSchedule")
-                option(disabled selected value="") Choose a Fact Source
-                option(v-for="source in sources" :key="source.id" :value="source") {{ `${source.name}` }}
-      .field.is-horizontal
-        .field-label.is-normal
-          label.label Group
-        .field-body
-          button.button(:class="{ 'is-primary': selectedGroup === '' }" @click="selectedGroup = ''") All groups
-          button.button.mx-2(v-for="group in agentStore.agentGroups" :key="group" :class="{ 'is-primary': selectedGroup === group }", @click="selectedGroup = group") {{`${group}`}}
-      .field.is-horizontal
-        .field-label.is-normal
-          label.label Planner
-        .field-body
-          .control
-            .select
-              select(v-model="selectedPlanner" :disabled="scheduleStore.currentSchedule")
-                option(v-for="planner in coreStore.planners" :key="planner.id" :value="planner") {{ `${planner.name}` }}
-      .field.is-horizontal
-        .field-label
-          label.label Obfuscators
-        .field-body
-          .field.is-grouped-multiline
-            button.button.my-1.mr-2(v-for="obf in coreStore.obfuscators" :key="obf.id" :value="obf" :class="{ 'is-primary': selectedObfuscator.name === obf.name }" @click="selectedObfuscator = obf") {{ `${obf.name}` }}
-      .field.is-horizontal
-        .field-label
-          label.label Autonomous
-        .field-body
-          .field.is-grouped
-            input.is-checkradio(type="radio" id="auto" :checked="isAuto" @click="isAuto = true")
-            label.label.ml-3.mt-1(for="auto") Run autonomously
-            input.is-checkradio.ml-3(type="radio" id="manual" :checked="!isAuto" @click="isAuto = false")
-            label.label.ml-3.mt-1(for="manual") Require manual approval
-      .field.is-horizontal
-        .field-label
-          label.label Parser
-        .field-body
-          .field.is-grouped
-            input.is-checkradio(type="radio" id="defaultparser" :checked="isDefParser" @click="isDefParser = true" :disabled="scheduleStore.currentSchedule")
-            label.label.ml-3.mt-1(for="defaultparser") Use Default Parser
-            input.is-checkradio.ml-3(type="radio" id="nondefaultparser" :checked="!isDefParser" @click="isDefParser = false" :disabled="scheduleStore.currentSchedule")
-            label.label.ml-3.mt-1(for="nondefaultparser") Don't use default learning parsers
-      .field.is-horizontal
-        .field-label
-          label.label Auto Close
-        .field-body.is-grouped
-          input.is-checkradio(type="radio" id="keepopen" :checked="!isAutoClose" @click="isAutoClose = false" :disabled="scheduleStore.currentSchedule")
-          label.label.ml-3.mt-1(for="keepopen") Keep open forever
-          input.is-checkradio.ml-3(type="radio" id="autoclose" :checked="isAutoClose" @click="isAutoClose = true" :disabled="scheduleStore.currentSchedule")
-          label.label.ml-3.mt-1(for="autoclose") Auto close operation
-      .field.is-horizontal
-        .field-label
-          label.label Run State
-        .field-body.is-grouped
-          input.is-checkradio(type="radio" id="runimmediately" :checked="!isPause" @click="isPause = false")
-          label.label.ml-3.mt-1(for="runimmediately") Run immediately
-          input.is-checkradio.ml-3(type="radio" id="pausestart" :checked="isPause" @click="isPause = true")
-          label.label.ml-3.mt-1(for="pausestart") Pause on start
-      .field.is-horizontal
-        .field-label
-          label.label Jitter (sec/sec)
-        .field-body
-          input.input.is-small(v-model="minJitter" :disabled="scheduleStore.currentSchedule")
-          span /
-          input.input.is-small(v-model="maxJitter" :disabled="scheduleStore.currentSchedule")
+      fieldset(:disabled="!canWrite")
+        .field.is-horizontal
+          .field-label.is-normal
+            label.label Schedule
+          .field-body
+            input.input(placeholder="* * * * *    <minute> <hour> <day-of-month> <month> <day-of-week>" v-model="schedule")
+            label.label.ml-3.mt-1.has-text-danger {{ `${validation.schedule}` }}
+        .field.is-horizontal
+          .field-label.is-normal
+            label.label Task Name
+          .field-body
+            input.input(placeholder="Operation Name" v-model="taskName" :disabled="scheduleStore.currentSchedule || !canWrite")
+            label.label.ml-3.mt-1.has-text-danger {{ `${validation.name}` }}
+        .field.is-horizontal
+          .field-label.is-normal
+            label.label Adversary
+          .field-body
+            .control
+              .select
+                select(v-model="selectedAdversary" :disabled="scheduleStore.currentSchedule || !canWrite")
+                  option(selected value="") No Adversary (manual)
+                  option(v-for="adversary in adversaryStore.adversaries" :key="adversary.id" :value="adversary") {{ `${adversary.name}` }}
+        .field.is-horizontal
+          .field-label.is-normal
+            label.label Fact Source
+          .field-body
+            .control
+              .select
+                select(v-model="selectedSource" :disabled="scheduleStore.currentSchedule || !canWrite")
+                  option(disabled selected value="") Choose a Fact Source
+                  option(v-for="source in sources" :key="source.id" :value="source") {{ `${source.name}` }}
+        .field.is-horizontal
+          .field-label.is-normal
+            label.label Group
+          .field-body
+            button.button(:class="{ 'is-primary': selectedGroup === '' }" @click="selectedGroup = ''") All groups
+            button.button.mx-2(v-for="group in agentStore.agentGroups" :key="group" :class="{ 'is-primary': selectedGroup === group }", @click="selectedGroup = group") {{`${group}`}}
+        .field.is-horizontal
+          .field-label.is-normal
+            label.label Planner
+          .field-body
+            .control
+              .select
+                select(v-model="selectedPlanner" :disabled="scheduleStore.currentSchedule || !canWrite")
+                  option(v-for="planner in coreStore.planners" :key="planner.id" :value="planner") {{ `${planner.name}` }}
+        .field.is-horizontal
+          .field-label
+            label.label Obfuscators
+          .field-body
+            .field.is-grouped-multiline
+              button.button.my-1.mr-2(v-for="obf in coreStore.obfuscators" :key="obf.id" :value="obf" :class="{ 'is-primary': selectedObfuscator.name === obf.name }" @click="selectedObfuscator = obf") {{ `${obf.name}` }}
+        .field.is-horizontal
+          .field-label
+            label.label Autonomous
+          .field-body
+            .field.is-grouped
+              input.is-checkradio(type="radio" id="auto" :checked="isAuto" @click="isAuto = true")
+              label.label.ml-3.mt-1(for="auto") Run autonomously
+              input.is-checkradio.ml-3(type="radio" id="manual" :checked="!isAuto" @click="isAuto = false")
+              label.label.ml-3.mt-1(for="manual") Require manual approval
+        .field.is-horizontal
+          .field-label
+            label.label Parser
+          .field-body
+            .field.is-grouped
+              input.is-checkradio(type="radio" id="defaultparser" :checked="isDefParser" @click="isDefParser = true" :disabled="scheduleStore.currentSchedule || !canWrite")
+              label.label.ml-3.mt-1(for="defaultparser") Use Default Parser
+              input.is-checkradio.ml-3(type="radio" id="nondefaultparser" :checked="!isDefParser" @click="isDefParser = false" :disabled="scheduleStore.currentSchedule || !canWrite")
+              label.label.ml-3.mt-1(for="nondefaultparser") Don't use default learning parsers
+        .field.is-horizontal
+          .field-label
+            label.label Auto Close
+          .field-body.is-grouped
+            input.is-checkradio(type="radio" id="keepopen" :checked="!isAutoClose" @click="isAutoClose = false" :disabled="scheduleStore.currentSchedule || !canWrite")
+            label.label.ml-3.mt-1(for="keepopen") Keep open forever
+            input.is-checkradio.ml-3(type="radio" id="autoclose" :checked="isAutoClose" @click="isAutoClose = true" :disabled="scheduleStore.currentSchedule || !canWrite")
+            label.label.ml-3.mt-1(for="autoclose") Auto close operation
+        .field.is-horizontal
+          .field-label
+            label.label Run State
+          .field-body.is-grouped
+            input.is-checkradio(type="radio" id="runimmediately" :checked="!isPause" @click="isPause = false")
+            label.label.ml-3.mt-1(for="runimmediately") Run immediately
+            input.is-checkradio.ml-3(type="radio" id="pausestart" :checked="isPause" @click="isPause = true")
+            label.label.ml-3.mt-1(for="pausestart") Pause on start
+        .field.is-horizontal
+          .field-label
+            label.label Jitter (sec/sec)
+          .field-body
+            input.input.is-small(v-model="minJitter" :disabled="scheduleStore.currentSchedule || !canWrite")
+            span /
+            input.input.is-small(v-model="maxJitter" :disabled="scheduleStore.currentSchedule || !canWrite")
 
     footer.modal-card-foot.is-justify-content-space-between
       div(v-if="!scheduleStore.currentSchedule")
-      button.button.is-danger(@click="modals.schedules.showDelete = true" v-if="scheduleStore.currentSchedule") Delete
+      button.button.is-danger(v-if="canWrite && scheduleStore.currentSchedule" @click="modals.schedules.showDelete = true") Delete
       div
-        button.button(@click="closeModal()") Cancel
-        button.button.is-primary(@click="callApi().then(() => {})")
+        button.button(@click="closeModal()") {{ canWrite ? 'Cancel' : 'Close' }}
+        button.button.is-primary(v-if="canWrite" @click="callApi().then(() => {})")
           span(v-if="scheduleStore.currentSchedule") Update
           span(v-else) Create
 </template>

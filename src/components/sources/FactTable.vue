@@ -8,6 +8,9 @@ import AddAbilitiesFromAdversaryModal from "@/components/adversaries/AddAbilitie
 import { useSourceStore } from "@/stores/sourceStore.js";
 import { getAbilityFacts } from "@/utils/abilityUtil.js";
 
+const { readOnly } = defineProps({
+  readOnly: Boolean,
+});
 const $api = inject("$api");
 
 const sourceStore = useSourceStore();
@@ -18,6 +21,7 @@ let showAbilitySelection = ref(false);
 let showAddFromAdversary = ref(false);
 
 function addFact() {
+  if (readOnly) return;
   selectedSource.value.facts.push({
     trait: "",
     value: "",
@@ -27,16 +31,19 @@ function addFact() {
 }
 
 function removeFact(factIndex) {
+  if (readOnly) return;
   selectedSource.value.facts.splice(factIndex, 1);
   saveFacts();
 }
 
 async function saveFacts() {
+  if (readOnly) return;
   factIndexToEdit.value = -1;
   await sourceStore.saveSource($api);
 }
 
 async function addFromAbility(ability) {
+  if (readOnly) return;
   const abilityFacts = getAbilityFacts(ability);
   if (!abilityFacts.length) {
     toast({
@@ -63,6 +70,7 @@ async function addFromAbility(ability) {
 }
 
 async function addFromAdversary(abilities) {
+  if (readOnly) return;
   abilities.forEach((ability) => addFromAbility(ability));
   showAddFromAdversary.value = false;
 }
@@ -99,15 +107,15 @@ const getFactOriginColor = (originType) => {
 
 <template lang="pug">
 .buttons.m-0
-    button.button(@click="addFact()")
+    button.button(v-if="!readOnly" @click="addFact()")
         span.icon
             font-awesome-icon(icon="fas fa-plus")
         span Add Fact
-    button.button(@click="showAbilitySelection = true")
+    button.button(v-if="!readOnly" @click="showAbilitySelection = true")
         span.icon
             font-awesome-icon(icon="fas fa-plus")
         span Add Facts from Ability
-    button.button(@click="showAddFromAdversary = true")
+    button.button(v-if="!readOnly" @click="showAddFromAdversary = true")
         span.icon
             font-awesome-icon(icon="fas fa-plus")
         span Add Facts from Adversary
@@ -126,26 +134,26 @@ table.table.is-striped.is-fullwidth
     tbody
         tr(v-for="(fact, index) of selectedSource.facts")
             td 
-                input.input(v-if="factIndexToEdit === index" v-model="fact.trait" placeholder="Fact trait")
+                input.input(v-if="!readOnly && factIndexToEdit === index" v-model="fact.trait" placeholder="Fact trait")
                 div.is-flex.is-flex-direction-row(v-else)
                   span {{ fact.trait || "---" }}
                   #fact-source-icon.tag.ml-2(v-if="fact.origin_type" :class="getFactOriginColor(fact.origin_type)" v-tooltip="`Origin: ${fact.origin_type.toLowerCase()}`") {{ getFactOriginShort(fact.origin_type) }}
             td 
-                input.input(v-if="factIndexToEdit === index" v-model="fact.value" placeholder="Fact value")
+                input.input(v-if="!readOnly && factIndexToEdit === index" v-model="fact.value" placeholder="Fact value")
                 span(v-else) {{ fact.value || "---" }}
             td 
-                input.input(v-if="factIndexToEdit === index" v-model="fact.score" placeholder="Fact score")
+                input.input(v-if="!readOnly && factIndexToEdit === index" v-model="fact.score" placeholder="Fact score")
                 span(v-else) {{ fact.score }}
             td
                 .buttons
                     button.button.is-primary(
-                            v-if="factIndexToEdit === index" @click="saveFacts()")
+                            v-if="!readOnly && factIndexToEdit === index" @click="saveFacts()")
                         span.icon
                             font-awesome-icon(icon="fa-save")
-                    button.button(v-else @click="factIndexToEdit = index")
+                    button.button(v-else-if="!readOnly" @click="factIndexToEdit = index")
                         span.icon
                             font-awesome-icon(icon="fa-pencil-alt")
-                    button.button.is-danger.is-outlined(@click="removeFact(index)")
+                    button.button.is-danger.is-outlined(v-if="!readOnly" @click="removeFact(index)")
                         span.icon
                             font-awesome-icon(icon="fa-trash")
 

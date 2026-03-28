@@ -1,8 +1,9 @@
 <script setup>
 import { storeToRefs } from "pinia";
-import { ref, reactive, watch, inject } from "vue";
+import { computed, ref, reactive, watch, inject } from "vue";
 
 import { useAdversaryStore } from "@/stores/adversaryStore";
+import { useAuthStore } from "@/stores/authStore";
 import { useObjectiveStore } from "@/stores/objectiveStore";
 import { useCoreDisplayStore } from "@/stores/coreDisplayStore";
 import CreateEditAbility from "@/components/abilities/CreateEditAbility.vue";
@@ -14,11 +15,13 @@ import DeleteAdversaryConfirmationModal from "./DeleteAdversaryConfirmationModal
 const $api = inject("$api");
 
 const adversaryStore = useAdversaryStore();
+const authStore = useAuthStore();
 const { selectedAdversary, selectedAdversaryAbilities } = storeToRefs(adversaryStore);
 const objectiveStore = useObjectiveStore();
 const { objectives } = storeToRefs(objectiveStore);
 const coreDisplayStore = useCoreDisplayStore();
 const { modals } = storeToRefs(coreDisplayStore);
+const isReadOnly = computed(() => !authStore.canWrite);
 
 let isEditingName = ref(false);
 let validation = reactive({
@@ -237,16 +240,19 @@ function setAbilityHover(abilityId) {
 }
 
 function startAbilitySwap(event) {
+    if (isReadOnly.value) return;
     tableDragTarget.value = event.target.parentNode;
     tableDragTargetIndex.value = parseInt(tableDragTarget.value.children[1].children[0].children[0].innerHTML, 10);
 }
 
 function swapAbilitiesHover(event) {
+    if (isReadOnly.value) return;
     if (!event.target.parentNode.children[1]) return;
     tableDragEndIndex.value = parseInt(event.target.parentNode.children[1].children[0].children[0].innerHTML, 10);
 }
 
 function swapAbilities() {
+    if (isReadOnly.value) return;
     const fromIndex = tableDragTargetIndex.value - 1;
     const toIndex = tableDragEndIndex.value - 1;
     const temp = selectedAdversaryAbilities.value[fromIndex]; 
@@ -262,6 +268,7 @@ function selectAbility(ability) {
 }
 
 function validateAndSaveAdversary() {
+    if (isReadOnly.value) return;
     if (!selectedAdversary.value.name || !selectedAdversary.value.description) {
         isEditingName.value = true;
         validation.name = "Name and description can't be blank";
@@ -306,11 +313,13 @@ function exportAdversary() {
 }
 
 function addAbilityToAdversary(ability) {
+    if (isReadOnly.value) return;
     selectedAdversaryAbilities.value.push(ability);
     showAbilitySelection.value = false;
 }
 
 function addAbilitiesFromAdversary(abilities) {
+    if (isReadOnly.value) return;
     abilities.forEach((ability) => addAbilityToAdversary(ability));
     showAddFromAdversary.value = false;
 }
@@ -318,7 +327,7 @@ function addAbilitiesFromAdversary(abilities) {
 
 <template lang="pug">
 //- Header
-.content(v-if="!isEditingName" @click="isEditingName = true")
+.content(v-if="!isEditingName" @click="!isReadOnly && (isEditingName = true)")
     h3.pointer {{ selectedAdversary.name }} {{ selectedAdversary.name === "New adversary" ? "(click to edit)" : "" }}
     p.pointer {{ selectedAdversary.description }}
 form.mb-4(v-else)
@@ -333,11 +342,11 @@ form.mb-4(v-else)
 
 //- Button row
 .is-flex.is-align-items-center
-    button.button.mr-2(@click="showAbilitySelection = true")
+    button.button.mr-2(v-if="!isReadOnly" @click="showAbilitySelection = true")
         span.icon 
             font-awesome-icon(icon="fas fa-plus") 
         span Add Ability 
-    button.button.mr-2(@click="showAddFromAdversary = true")
+    button.button.mr-2(v-if="!isReadOnly" @click="showAddFromAdversary = true")
         span.icon 
             font-awesome-icon(icon="fas fa-plus") 
         span Add Adversary 
@@ -350,18 +359,18 @@ form.mb-4(v-else)
     .field.mb-0.mr-2
         .control
             .select
-                select(v-model="selectedAdversary.objective")
+                select(v-model="selectedAdversary.objective" :disabled="isReadOnly")
                     option(v-for="objective in objectives" :value="objective.id") {{ objective.name }}
     .vr 
     button.button.mr-2(@click="exportAdversary()")
         span.icon 
             font-awesome-icon(icon="fas fa-file-export") 
         span Export 
-    button.button.is-success.mr-2(@click="validateAndSaveAdversary()") 
+    button.button.is-success.mr-2(v-if="!isReadOnly" @click="validateAndSaveAdversary()") 
         span.icon
             font-awesome-icon(icon="fas fa-save")
         span Save 
-    button.button.is-danger.is-outlined.mr-2(@click="modals.adversaries.showDeleteConfirm = true") 
+    button.button.is-danger.is-outlined.mr-2(v-if="!isReadOnly" @click="modals.adversaries.showDeleteConfirm = true") 
         span.icon
             font-awesome-icon(icon="fas fa-trash")
         span Delete
@@ -393,8 +402,8 @@ table.table.is-striped.is-fullwidth.is-narrow
             @mouseenter="setAbilityHover(ability.ability_id)"
             @mouseleave="onHoverLocks = []; onHoverUnlocks = [];"
             )
-            td.drag.is-flex.is-align-items-center.is-justify-content-center(@click.stop draggable="true" @dragenter="tableDragHoverId = ability.ability_id" @dragstart="startAbilitySwap" @dragover.prevent="swapAbilitiesHover" @dragend="swapAbilities")
-                span &#9776;
+            td.drag.is-flex.is-align-items-center.is-justify-content-center(:draggable="!isReadOnly" @click.stop @dragenter="!isReadOnly && (tableDragHoverId = ability.ability_id)" @dragstart="startAbilitySwap" @dragover.prevent="swapAbilitiesHover" @dragend="swapAbilities")
+                span(v-if="!isReadOnly") &#9776;
             td 
                 .icon-text 
                     span {{ index + 1 }}
@@ -429,7 +438,7 @@ table.table.is-striped.is-fullwidth.is-narrow
                     span.icon.is-small
                         font-awesome-icon(icon="fas fa-trash")
             td.has-text-centered
-                button.delete(@click.stop="selectedAdversaryAbilities.splice(index, 1)")
+                button.delete(v-if="!isReadOnly" @click.stop="selectedAdversaryAbilities.splice(index, 1)")
 
 .container.has-text-centered(v-if="!selectedAdversaryAbilities.length")
     p This profile has no abilities
@@ -443,9 +452,9 @@ table.table.is-striped.is-fullwidth.is-narrow
     span One or more of the referenced abilities are not defined
 
 //- Modals
-AbilitySelection(:active="showAbilitySelection" @select="addAbilityToAdversary" @close="showAbilitySelection = false" :canCreate="true")
+AbilitySelection(:active="showAbilitySelection" @select="addAbilityToAdversary" @close="showAbilitySelection = false" :canCreate="!isReadOnly")
 
-CreateEditAbility(:ability="selectedAbility" :active="showCreateEditAbilityModal" :creating="false" @close="showCreateEditAbilityModal = false")
+CreateEditAbility(:ability="selectedAbility" :active="showCreateEditAbilityModal" :creating="false" :read-only="isReadOnly" @close="showCreateEditAbilityModal = false")
 
 FactBreakdownModal(:breakdown="factBreakdown")
 

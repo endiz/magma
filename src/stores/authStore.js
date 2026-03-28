@@ -7,8 +7,13 @@ export const useAuthStore = defineStore({
     isUserAuthenticated: false,
     returnUrl: null,
     group: "",
+    access: "",
+    canWrite: true,
     version: "",
   }),
+  getters: {
+    isReadOnly: (state) => !state.canWrite,
+  },
   actions: {
     async login(username, password, $api) {
       try {
@@ -40,9 +45,11 @@ export const useAuthStore = defineStore({
     async getGroup($api) {
       try {
         const response = await $api.get("/api/v2/health");
-        this.group = response.data.access;
+        this.access = response.data.access;
+        this.group = response.data.role || response.data.access;
+        this.canWrite = response.data.can_write !== false;
         this.version = response.data.version;
-        return response.data.access;
+        return response.data.role || response.data.access;
       } catch (error) {
         console.log(error);
       }
@@ -51,6 +58,9 @@ export const useAuthStore = defineStore({
       try {
         await $api.post("/logout");
         this.isUserAuthenticated = false;
+        this.access = "";
+        this.canWrite = true;
+        this.group = "";
         router.push("/login");
       } catch (error) {
         console.log(error);

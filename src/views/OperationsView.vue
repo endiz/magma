@@ -25,6 +25,7 @@ import OutputPopup from "@/components/operations/OutputPopup.vue";
 import AddPotentialLinkModal from "@/components/operations/AddPotentialLinkModal.vue";
 import ManualCommand from "@/components/operations/ManualCommand.vue";
 import FiltersModal from "@/components/operations/FiltersModal.vue";
+import { useAuthStore } from "@/stores/authStore";
 import { useOperationStore } from "@/stores/operationStore";
 import { useAgentStore } from "@/stores/agentStore";
 import { useCoreDisplayStore } from "@/stores/coreDisplayStore";
@@ -41,8 +42,10 @@ const $api = inject("$api");
 const coreDisplayStore = useCoreDisplayStore();
 const operationStore = useOperationStore();
 const agentStore = useAgentStore();
+const authStore = useAuthStore();
 const coreStore = useCoreStore();
 const { modals } = storeToRefs(coreDisplayStore);
+const { canWrite } = storeToRefs(authStore);
 
 let updateInterval = ref();
 let showPotentialLinkModal = ref(false);
@@ -281,7 +284,7 @@ function handleViewOutput(link) {
                     select.has-text-centered(v-model="operationStore.selectedOperationID" @change="selectOperation()")
                         option(disabled selected value="") Select an operation 
                         option(v-for="operation in operationStore.operations" :key="operation.id" :value="operation.id") {{ `${operation.name} - ${operation.chain.length} decisions | ${getHumanFriendlyTimeISO8601(operation.start)}` }}
-            button.button.is-primary.mr-2(@click="modals.operations.showCreate = true" type="button") 
+            button.button.is-primary.mr-2(v-if="canWrite" @click="modals.operations.showCreate = true" type="button") 
                 span.icon
                     font-awesome-icon(icon="fas fa-plus") 
                 span New Operation
@@ -291,7 +294,7 @@ function handleViewOutput(link) {
                 span.icon
                     font-awesome-icon(icon="fas fa-save")
                 span Download Report
-            button.button.is-danger.is-outlined(@click="modals.operations.showDelete = true" type="button")
+            button.button.is-danger.is-outlined(v-if="canWrite" @click="modals.operations.showDelete = true" type="button")
                 span.icon
                     font-awesome-icon(icon="fas fa-trash")
                 span Delete Operation
@@ -303,11 +306,11 @@ Graph(@scroll="highlightLink")
     .columns.m-0.p-1
         .column.is-4.pt-0.pb-0.is-flex
             .buttons
-                button.button(v-if="operationStore.isOperationRunning()" @click="displayManualCommand()")
+                button.button(v-if="canWrite && operationStore.isOperationRunning()" @click="displayManualCommand()")
                     span.icon
                         font-awesome-icon.fa(icon="fas fa-plus")
                     span Manual Command
-                button.button(v-if="operationStore.isOperationRunning()" @click="showPotentialLinkModal = true")
+                button.button(v-if="canWrite && operationStore.isOperationRunning()" @click="showPotentialLinkModal = true")
                     span.icon
                         font-awesome-icon.fa(icon="fas fa-plus")
                     span Potential Link
@@ -319,20 +322,20 @@ Graph(@scroll="highlightLink")
         .column.is-4.pt-0.pb-0
             span.has-text-success.is-flex.is-justify-content-center {{ operationStore.operations[operationStore.selectedOperationID].state }}
             .is-flex.is-justify-content-center.is-align-items-center.pb-2
-                a.icon.is-medium.ml-3.mr-3(v-if="!isRerun()" @click="operationStore.updateOperation($api, 'state', 'cleanup')" v-tooltip="'Stop'")
+                a.icon.is-medium.ml-3.mr-3(v-if="canWrite && !isRerun()" @click="operationStore.updateOperation($api, 'state', 'cleanup')" v-tooltip="'Stop'")
                     font-awesome-icon.fa-2x(icon="fas fa-stop")
-                a.icon.is-medium.ml-3.mr-3(v-if="!isRerun() && operationStore.operations[operationStore.selectedOperationID].state === 'paused' || operationStore.operations[operationStore.selectedOperationID].state === 'run_one_link'" @click="operationStore.updateOperation($api, 'state', 'running')" v-tooltip="'Play'")
+                a.icon.is-medium.ml-3.mr-3(v-if="canWrite && (!isRerun() && operationStore.operations[operationStore.selectedOperationID].state === 'paused' || operationStore.operations[operationStore.selectedOperationID].state === 'run_one_link')" @click="operationStore.updateOperation($api, 'state', 'running')" v-tooltip="'Play'")
                     font-awesome-icon.fa-2x(icon="fas fa-play")
-                a.icon.is-medium.ml-3.mr-3(v-else v-if="!isRerun()" @click="operationStore.updateOperation($api, 'state', 'paused')" v-tooltip="'Pause'")
+                a.icon.is-medium.ml-3.mr-3(v-else v-if="canWrite && !isRerun()" @click="operationStore.updateOperation($api, 'state', 'paused')" v-tooltip="'Pause'")
                     font-awesome-icon.fa-2x(icon="fas fa-pause")
-                a.icon.is-medium.ml-3.mr-3(v-if ="!isRerun()" @click="operationStore.updateOperation($api, 'state', 'run_one_link')" v-tooltip="'Run one link'")
+                a.icon.is-medium.ml-3.mr-3(v-if ="canWrite && !isRerun()" @click="operationStore.updateOperation($api, 'state', 'run_one_link')" v-tooltip="'Run one link'")
                     font-awesome-icon.fa-2x(icon="fas fa-play")
                     span.mt-5 1
-                a.icon.is-medium.ml-3.mr-3(v-if="isRerun()" @click="operationStore.rerunOperation($api)" v-tooltip="'Re-run Operation'")
+                a.icon.is-medium.ml-3.mr-3(v-if="canWrite && isRerun()" @click="operationStore.rerunOperation($api)" v-tooltip="'Re-run Operation'")
                     font-awesome-icon.fa-2x(icon="fas fa-redo")
         .column.is-4.is-flex.is-justify-content-right.is-align-items-center.is-flex-wrap-wrap.pt-0.pb-0
             span.is-size-6 Obfuscator: 
-            .control(v-if="operationStore.isOperationRunning()")
+            .control(v-if="canWrite && operationStore.isOperationRunning()")
                 .select.ml-1.mr-4
                     select(v-model="operationStore.operations[operationStore.selectedOperationID].obfuscator" @change="operationStore.updateOperation($api, 'obfuscator', operationStore.operations[operationStore.selectedOperationID].obfuscator)")
                         option(v-for="(obf, idx) in coreStore.obfuscators" :key="idx" :value="obf.name") {{ `${obf.name}` }}
@@ -340,7 +343,7 @@ Graph(@scroll="highlightLink")
                 .select.ml-1.mr-4
                     select(v-model="operationStore.operations[operationStore.selectedOperationID].obfuscator" :disabled="true")
                         option(v-for="(obf, idx) in coreStore.obfuscators" :key="idx" :value="obf.name") {{ `${obf.name}` }}
-            .control(v-if="operationStore.isOperationRunning()")
+            .control(v-if="canWrite && operationStore.isOperationRunning()")
                 input.switch(
                     :checked="operationStore.operations[operationStore.selectedOperationID].autonomous === 1" 
                     id="switchManual" 
@@ -456,7 +459,7 @@ table.table.is-fullwidth.is-narrow.is-striped.mb-8#link-table(v-if="operationSto
                         .dropdown-content
                             OutputPopup(:link="link")
                 span(v-else) No output
-            td(v-if="operationStore.currentOperation.state === 'running'")
+            td(v-if="canWrite && operationStore.currentOperation.state === 'running'")
                 a.icon(@click="operationStore.rerunLink($api, link)" v-tooltip="'Re-run Link'")
                     font-awesome-icon(icon="fas fa-redo")
         ManualCommand(v-if="modals.operations.showAddManualCommand")

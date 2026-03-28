@@ -10,9 +10,13 @@ const adversaryStore = useAdversaryStore();
 const { selectedObjective } = storeToRefs(adversaryStore);
 
 const OPERATORS = [ "<", ">", "<=", ">=", "in", "*", "==" ];
+const { readOnly } = defineProps({
+    readOnly: Boolean
+});
 let goalIndexToEdit = ref(-1);
 
 async function addNewGoal() {
+    if (readOnly) return;
     selectedObjective.value.goals.push({
         target: "",
         operator: "==",
@@ -24,11 +28,13 @@ async function addNewGoal() {
 }
 
 async function saveObjective() {
+    if (readOnly) return;
     await adversaryStore.saveObjective($api);
     goalIndexToEdit.value = -1;
 }
 
 function removeGoal(goalIndex) {
+    if (readOnly) return;
     selectedObjective.value.goals.splice(goalIndex, 1);
     saveObjective();
 }
@@ -36,7 +42,7 @@ function removeGoal(goalIndex) {
 
 <template lang="pug">
 .buttons
-    button.button(@click="addNewGoal()")
+    button.button(v-if="!readOnly" @click="addNewGoal()")
         span.icon
             font-awesome-icon(icon="fas fa-plus")
         span Add Goal
@@ -52,33 +58,33 @@ table.table.is-striped.is-fullwidth
     tbody
         tr(v-for="(goal, index) in selectedObjective.goals")
             td 
-                input.input(v-if="goalIndexToEdit === index" v-model="goal.target" placeholder="Goal target")
+                input.input(v-if="!readOnly && goalIndexToEdit === index" v-model="goal.target" placeholder="Goal target")
                 span(v-else) {{ goal.target }}
             td 
-                .control(v-if="goalIndexToEdit === index")
+                .control(v-if="!readOnly && goalIndexToEdit === index")
                     .select
                         select(v-model="goal.operator")
                             option(v-for="op in OPERATORS" :value="op") {{ op }}
                 span(v-else) {{ goal.operator }}
             td 
-                input.input(v-if="goalIndexToEdit === index" v-model="goal.value" placeholder="Goal value")
+                input.input(v-if="!readOnly && goalIndexToEdit === index" v-model="goal.value" placeholder="Goal value")
                 span(v-else) {{ goal.value }}
             td 
-                input.input(v-if="goalIndexToEdit === index" type="number" v-model="goal.count" placeholder="Goal count")
+                input.input(v-if="!readOnly && goalIndexToEdit === index" type="number" v-model="goal.count" placeholder="Goal count")
                 span(v-else) {{ goal.count }}
             td {{ goal.achieved }}
             td
                 .buttons
                     button.button.is-primary(
-                            v-if="goalIndexToEdit === index" @click="saveObjective()"
+                            v-if="!readOnly && goalIndexToEdit === index" @click="saveObjective()"
                             :disabled="false"
                             )
                         span.icon
                             font-awesome-icon(icon="fa-save")
-                    button.button(v-else @click="goalIndexToEdit = index")
+                    button.button(v-else-if="!readOnly" @click="goalIndexToEdit = index")
                         span.icon
                             font-awesome-icon(icon="fa-pencil-alt")
-                    button.button.is-danger.is-outlined(@click="removeGoal(index)")
+                    button.button.is-danger.is-outlined(v-if="!readOnly" @click="removeGoal(index)")
                         span.icon
                             font-awesome-icon(icon="fa-trash")
 </template>

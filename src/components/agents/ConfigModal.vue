@@ -1,5 +1,6 @@
 <script setup>
 import { ref, reactive, inject} from "vue";
+import { useAuthStore } from "../../stores/authStore";
 import { useAgentStore } from "../../stores/agentStore";
 import { useAbilityStore } from "../../stores/abilityStore";
 import { useCoreDisplayStore } from "../../stores/coreDisplayStore";
@@ -9,12 +10,14 @@ import { storeToRefs } from "pinia";
 
 const $api = inject("$api");
 
+const authStore = useAuthStore();
 const agentStore = useAgentStore();
 const { agentConfig } = storeToRefs(agentStore);
 const abilityStore = useAbilityStore();
 const { abilities } = storeToRefs(abilityStore);
 const coreDisplayStore = useCoreDisplayStore();
 const { modals } = storeToRefs(coreDisplayStore);
+const { canWrite } = storeToRefs(authStore);
 
 let isAddingBootstrapAbility = ref(false);
 let isAddingDeadmanAbility = ref(false);
@@ -29,6 +32,7 @@ let validation = reactive({
 });
 
 function validateAndSave() {
+    if (!canWrite.value) return;
     // Validate beacon timers
     if (agentConfig.value.sleep_min > agentConfig.value.sleep_max) {
         validation.beaconTimer = "Beacon min must be less than or equal to beacon max";
@@ -87,6 +91,7 @@ function searchAbilitiesByName(searchTerm, limit = 10) {
 }
 
 function addBootstrapAbility(id) {
+    if (!canWrite.value) return;
     agentConfig.value.bootstrap_abilities.push(id);
     abilitySearchQuery.value = "";
     abilitySearchResults.value = [];
@@ -94,6 +99,7 @@ function addBootstrapAbility(id) {
 }
 
 function addDeadmanAbility(id) {
+    if (!canWrite.value) return;
     if (!agentConfig.value.deadman_abilities) {
         agentConfig.value.deadman_abilities = [];
     }
@@ -109,7 +115,7 @@ function addDeadmanAbility(id) {
     .modal-background(@click="modals.agents.showConfig = false")
     .modal-card 
         header.modal-card-head 
-            p.modal-card-title Agent Configuration
+            p.modal-card-title {{ canWrite ? 'Agent Configuration' : 'Agent Configuration (Read-only)' }}
         .modal-card-body 
             table
                 col(width="35%")
@@ -120,24 +126,24 @@ function addDeadmanAbility(id) {
                         td
                             .is-flex.is-align-items-center 
                                 label.mr-3 min
-                                input.input.mr-4(v-model="agentConfig.sleep_min" type="number" placeholder="30" min="0" :max="agentConfig.sleep_max" :class="{ 'is-danger': validation.beaconTimer }")
+                                input.input.mr-4(v-model="agentConfig.sleep_min" type="number" placeholder="30" min="0" :max="agentConfig.sleep_max" :class="{ 'is-danger': validation.beaconTimer }" :disabled="!canWrite")
                                 label.mr-3 max
-                                input.input(v-model="agentConfig.sleep_max" type="number" placeholder="60" :min="agentConfig.sleep_min" :class="{ 'is-danger': validation.beaconTimer }")
+                                input.input(v-model="agentConfig.sleep_max" type="number" placeholder="60" :min="agentConfig.sleep_min" :class="{ 'is-danger': validation.beaconTimer }" :disabled="!canWrite")
                             p.help.has-text-danger(v-if="validation.beaconTimer") {{ validation.beaconTimer }}
                     tr
                         th Watchdog Timer (sec)
                         td
-                            input.input(v-model="agentConfig.watchdog" type="number" placeholder="0" min="0" :class="{ 'is-danger': validation.watchdogTimer }")
+                            input.input(v-model="agentConfig.watchdog" type="number" placeholder="0" min="0" :class="{ 'is-danger': validation.watchdogTimer }" :disabled="!canWrite")
                             p.help.has-text-danger(v-if="validation.watchdogTimer") {{ validation.watchdogTimer }}
                     tr
                         th Untrusted Timer (sec) *
                         td
-                            input.input(v-model="agentConfig.untrusted_timer" type="number" placeholder="90" min="0" :class="{ 'is-danger': validation.untrustedTimer }")
+                            input.input(v-model="agentConfig.untrusted_timer" type="number" placeholder="90" min="0" :class="{ 'is-danger': validation.untrustedTimer }" :disabled="!canWrite")
                             p.help.has-text-danger(v-if="validation.untrustedTimer") {{ validation.untrustedTimer }}
                     tr
                         th Implant Name
                         td
-                            input.input(v-model="agentConfig.implant_name" type="text" placeholder="splunkd" :class="{ 'is-danger': validation.implantName }")
+                            input.input(v-model="agentConfig.implant_name" type="text" placeholder="splunkd" :class="{ 'is-danger': validation.implantName }" :disabled="!canWrite")
                             p.help.has-text-danger(v-if="validation.implantName") {{ validation.implantName }}
                     tr
                         th Bootstrap Abilities 
@@ -147,15 +153,15 @@ function addDeadmanAbility(id) {
                                 .control(v-for="(abilityId, index) of agentConfig.bootstrap_abilities")
                                     .tags.has-addons
                                         a.tag.is-info {{ getAbilityName(abilityId) }}
-                                        a.tag.is-delete(@click="agentConfig.bootstrap_abilities.splice(index, 1)")
+                                        a.tag.is-delete(v-if="canWrite" @click="agentConfig.bootstrap_abilities.splice(index, 1)")
                                 .control 
                                     .tag.p-0
-                                        a.tag.is-primary(v-if="!isAddingBootstrapAbility" @click="isAddingBootstrapAbility = true; isAddingDeadmanAbility = false;")
+                                        a.tag.is-primary(v-if="canWrite && !isAddingBootstrapAbility" @click="isAddingBootstrapAbility = true; isAddingDeadmanAbility = false;")
                                             span.icon 
                                                 font-awesome-icon(icon="fas fa-plus")
                             .field.has-addons(v-if="isAddingBootstrapAbility")
                                 .control.is-expanded.auto-complete()
-                                    input.input(v-model="abilitySearchQuery" placeholder="Search for an ability..." @keyup="abilitySearchResults = searchAbilitiesByName(abilitySearchQuery)")
+                                    input.input(v-model="abilitySearchQuery" placeholder="Search for an ability..." @keyup="abilitySearchResults = searchAbilitiesByName(abilitySearchQuery)" :disabled="!canWrite")
                                     .search-results.is-size-7(v-if="abilitySearchResults")
                                         p(v-for="result of abilitySearchResults" :key="result.ability_id" @click="addBootstrapAbility(result.ability_id)") {{ result.name }}
                                 .control 
@@ -168,15 +174,15 @@ function addDeadmanAbility(id) {
                                 .control(v-for="(abilityId, index) of agentConfig.deadman_abilities")
                                     .tags.has-addons
                                         a.tag.is-info {{ getAbilityName(abilityId) }}
-                                        a.tag.is-delete(@click="agentConfig.deadman_abilities.splice(index, 1)")
+                                        a.tag.is-delete(v-if="canWrite" @click="agentConfig.deadman_abilities.splice(index, 1)")
                                 .control 
                                     .tag.p-0
-                                        a.tag.is-primary(v-if="!isAddingDeadmanAbility" @click="isAddingDeadmanAbility = true; isAddingBootstrapAbility = false;")
+                                        a.tag.is-primary(v-if="canWrite && !isAddingDeadmanAbility" @click="isAddingDeadmanAbility = true; isAddingBootstrapAbility = false;")
                                             span.icon 
                                                 font-awesome-icon(icon="fas fa-plus")
                             .field.has-addons(v-if="isAddingDeadmanAbility")
                                 .control.is-expanded.auto-complete()
-                                    input.input(v-model="abilitySearchQuery" placeholder="Search for an ability..." @keyup="abilitySearchResults = searchAbilitiesByName(abilitySearchQuery)")
+                                    input.input(v-model="abilitySearchQuery" placeholder="Search for an ability..." @keyup="abilitySearchResults = searchAbilitiesByName(abilitySearchQuery)" :disabled="!canWrite")
                                     .search-results.is-size-7(v-if="abilitySearchResults")
                                         p(v-for="result of abilitySearchResults" :key="result.ability_id" @click="addDeadmanAbility(result.ability_id)") {{ result.name }}
                                 .control 
@@ -184,7 +190,7 @@ function addDeadmanAbility(id) {
             p.help * A global setting that will effect any new or existing agents.
         footer.modal-card-foot.is-flex.is-justify-content-flex-end 
             button.button(@click="modals.agents.showConfig = false") Close
-            button.button.is-primary(@click="validateAndSave()")
+            button.button.is-primary(v-if="canWrite" @click="validateAndSave()")
                 span.icon 
                     font-awesome-icon(icon="fas fa-save") 
                 span Save

@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import { reactive, ref, inject, onMounted, computed } from "vue";
 import { useRoute } from "vue-router";
+import { useAuthStore } from "@/stores/authStore";
 import { useAbilityStore } from "@/stores/abilityStore";
 import { getAbilityPlatforms } from "@/utils/abilityUtil.js";
 import CreateEditAbility from "@/components/abilities/CreateEditAbility.vue";
@@ -10,7 +11,9 @@ const $api = inject("$api");
 const route = useRoute();
 
 const abilityStore = useAbilityStore();
+const authStore = useAuthStore();
 const { abilities, tactics, techniques, plugins, platforms } = storeToRefs(abilityStore);
+const { canWrite } = storeToRefs(authStore);
 
 let filters = reactive({
     searchQuery: "",
@@ -60,7 +63,7 @@ hr
 
 .columns
     .column.is-2.m-0
-        button.button.is-primary.is-fullwidth.mb-4(@click="selectAbility({}, true)")
+        button.button.is-primary.is-fullwidth.mb-4(v-if="canWrite" @click="selectAbility({}, true)")
             span.icon
                 font-awesome-icon(icon="fas fa-plus")
             span Create an Ability
@@ -112,7 +115,7 @@ hr
             p.help.mb-0 {{ ability.description }}   
 
 //- Modals
-CreateEditAbility(:ability="selectedAbility" :active="showAbilityModal" :creating="isCreatingAbility" @close="showAbilityModal = false")
+CreateEditAbility(:ability="selectedAbility" :active="showAbilityModal" :creating="isCreatingAbility" :read-only="!canWrite" @close="showAbilityModal = false")
 </template>
 
 <style scoped>

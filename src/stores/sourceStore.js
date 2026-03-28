@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { useAuthStore } from "./authStore";
 
 export const useSourceStore = defineStore("sourceStore", {
     state: () => {
@@ -17,6 +18,7 @@ export const useSourceStore = defineStore("sourceStore", {
             }
         },
         async saveSource($api) {
+            if (!useAuthStore().canWrite) return;
             try {
                 const response = await $api.put(`/api/v2/sources/${this.selectedSource.id}`, this.selectedSource);
                 const updatedSource = response.data;
@@ -27,6 +29,7 @@ export const useSourceStore = defineStore("sourceStore", {
             }
         },
         async createSource($api, duplicate) {
+            if (!useAuthStore().canWrite) return;
             let src = { name: "New Source" };
             if (duplicate) {
                 src = {
@@ -46,6 +49,7 @@ export const useSourceStore = defineStore("sourceStore", {
             }
         },
         async deleteSource($api) {
+            if (!useAuthStore().canWrite) return;
             try {
                 const response = await $api.delete(`/api/v2/sources/${this.selectedSource.id}`);
                 this.selectedSource = {};

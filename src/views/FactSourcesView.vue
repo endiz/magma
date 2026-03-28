@@ -2,6 +2,7 @@
 import { ref, inject, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 
+import { useAuthStore } from "@/stores/authStore";
 import { useSourceStore } from "@/stores/sourceStore.js";
 import FactTable from "@/components/sources/FactTable.vue";
 import RelationshipTable from "@/components/sources/RelationshipTable.vue";
@@ -10,7 +11,9 @@ import RuleTable from "@/components/sources/RuleTable.vue";
 const $api = inject("$api");
 
 const sourceStore = useSourceStore();
+const authStore = useAuthStore();
 const { sources, selectedSource } = storeToRefs(sourceStore);
+const { canWrite } = storeToRefs(authStore);
 
 let isEditingName = ref(false);
 let newSourceName = ref("");
@@ -20,17 +23,20 @@ onMounted(() => {
 });
 
 function saveSource() {
+  if (!canWrite.value) return;
   selectedSource.value.name = newSourceName.value;
   sourceStore.saveSource($api, selectedSource);
   isEditingName.value = false;
 }
 
 async function createSource(duplicate) {
+  if (!canWrite.value) return;
   const newSource = await sourceStore.createSource($api, duplicate);
   selectedSource.value = newSource;
 }
 
 async function deleteSource() {
+  if (!canWrite.value) return;
   await sourceStore.deleteSource($api);
   selectedSource.value = {};
 }
@@ -66,7 +72,7 @@ function downloadSource() {
                     select.has-text-centered(v-model="selectedSource")
                         option(disabled selected value="") Select a source 
                         option(v-for="source in sources" :value="source") {{ source.name }}
-            button.button.is-primary.mr-2(type="button" @click="createSource(false)") 
+            button.button.is-primary.mr-2(v-if="canWrite" type="button" @click="createSource(false)") 
                 span.icon
                     font-awesome-icon(icon="fas fa-plus") 
                 span New Source
@@ -76,11 +82,11 @@ function downloadSource() {
                 span.icon
                     font-awesome-icon(icon="fas fa-save")
                 span Download Report
-            button.button.mr-2(type="button" @click="createSource(true)")
+            button.button.mr-2(v-if="canWrite" type="button" @click="createSource(true)")
                 span.icon
                     font-awesome-icon(icon="far fa-copy")
                 span Duplicate Source
-            button.button.is-danger.is-outlined(type="button" @click="deleteSource()")
+            button.button.is-danger.is-outlined(v-if="canWrite" type="button" @click="deleteSource()")
                 span.icon
                     font-awesome-icon(icon="fas fa-trash")
                 span Delete Source
@@ -89,7 +95,7 @@ hr.mt-2
 .content(v-if="selectedSource.id")
     .is-flex(v-if="!isEditingName")
         h3 {{ selectedSource.name }}
-        button.button.ml-3(@click="newSourceName = selectedSource.name; isEditingName = true;")
+        button.button.ml-3(v-if="canWrite" @click="newSourceName = selectedSource.name; isEditingName = true;")
             span.icon
                 font-awesome-icon(icon="fas fa-pencil-alt")
     .is-flex(v-else)
@@ -104,16 +110,16 @@ hr.mt-2
             article.tile.is-child
                 .box.content
                     h3 Facts
-                    FactTable
+                    FactTable(:read-only="!canWrite")
         .tile.is-parent
             article.tile.is-child
                 .box.content
                     h3 Rules
-                    RuleTable
+                    RuleTable(:read-only="!canWrite")
         .tile.is-parent
             article.tile.is-child
                 .box.content
                     h3 Relationships
-                    RelationshipTable
+                    RelationshipTable(:read-only="!canWrite")
 
 </template>
